@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraction Practice Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #151825;
+    --surface2: #1d2133;
+    --surface3: #242840;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --gold: #f59e0b;
+    --gold2: #fcd34d;
+    --green: #10b981;
+    --green2: #6ee7b7;
+    --red: #ef4444;
+    --red2: #fca5a5;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font: 'Sora', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2.5rem; }
+  .header-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.3);
+    padding: 6px 16px; border-radius: 100px; margin-bottom: 1rem;
+    font-size: 12px; font-weight: 600; color: var(--accent2); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .header h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+  .header h1 span { color: var(--accent2); }
+  .header p { color: var(--text2); margin-top: 0.75rem; font-size: 15px; font-weight: 300; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem; text-align: center;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; margin-bottom: 4px; }
+  .stat-val { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; color: var(--text); }
+  .stat-val.gold { color: var(--gold); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.accent { color: var(--accent2); }
+
+  /* Mode selector */
+  .mode-section { margin-bottom: 1.5rem; }
+  .section-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-bottom: 0.75rem; }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .mode-btn {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.85rem 1rem; cursor: pointer; transition: all 0.2s;
+    text-align: left; color: var(--text2); font-family: var(--font); font-size: 13px; font-weight: 500;
+  }
+  .mode-btn:hover { border-color: var(--border2); background: var(--surface2); color: var(--text); }
+  .mode-btn.active { border-color: var(--accent); background: rgba(108,99,255,0.12); color: var(--accent2); }
+  .mode-btn .mode-icon { font-size: 20px; display: block; margin-bottom: 6px; }
+
+  /* Difficulty */
+  .diff-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .diff-btn {
+    padding: 6px 18px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-family: var(--font); font-size: 13px; color: var(--text2); transition: all 0.2s; font-weight: 500;
+  }
+  .diff-btn:hover { border-color: var(--border2); }
+  .diff-btn.easy.active { border-color: var(--green); background: rgba(16,185,129,0.12); color: var(--green2); }
+  .diff-btn.medium.active { border-color: var(--gold); background: rgba(245,158,11,0.12); color: var(--gold2); }
+  .diff-btn.hard.active { border-color: var(--red); background: rgba(239,68,68,0.12); color: var(--red2); }
+
+  /* Question card */
+  .q-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 2rem 2.5rem; margin-bottom: 1.5rem; position: relative; overflow: hidden;
+  }
+  .q-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .q-card.active::before { opacity: 1; }
+
+  .q-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .q-type-badge {
+    font-size: 11px; padding: 4px 12px; border-radius: 100px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .q-num { font-family: var(--mono); font-size: 13px; color: var(--text3); }
+
+  /* Fraction display */
+  .question-display {
+    font-family: var(--mono); font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 600;
+    text-align: center; padding: 1.5rem 0; color: var(--text); line-height: 1.8;
+    min-height: 80px; display: flex; align-items: center; justify-content: center;
+    flex-wrap: wrap; gap: 8px;
+  }
+
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 4px; }
+  .frac .num { border-bottom: 2px solid currentColor; padding-bottom: 2px; line-height: 1; }
+  .frac .den { padding-top: 4px; line-height: 1; }
+  .frac .num, .frac .den { font-size: 0.85em; }
+
+  .op { color: var(--accent2); margin: 0 6px; font-weight: 400; }
+  .paren { color: var(--text3); }
+  .exp { font-size: 0.55em; vertical-align: super; color: var(--gold2); }
+
+  /* Answer input */
+  .answer-section { margin-top: 1.5rem; }
+  .ans-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .ans-group { display: flex; flex-direction: column; gap: 6px; }
+  .ans-label { font-size: 12px; color: var(--text3); font-weight: 500; }
+  .ans-fields { display: flex; align-items: center; gap: 10px; }
+
+  input[type="number"], input[type="text"] {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    font-family: var(--mono); font-size: 1.1rem; font-weight: 600;
+    color: var(--text); width: 80px; text-align: center; outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input:focus { border-color: var(--accent); }
+  input.correct { border-color: var(--green); background: rgba(16,185,129,0.08); }
+  input.wrong { border-color: var(--red); background: rgba(239,68,68,0.08); }
+
+  .frac-input { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .frac-divider { width: 60px; height: 2px; background: var(--border2); border-radius: 2px; }
+
+  .whole-input { display: flex; align-items: center; gap: 10px; }
+
+  /* Buttons */
+  .btn {
+    padding: 11px 24px; border-radius: var(--radius-sm); border: none;
+    font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.18s; letter-spacing: 0.02em;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: white;
+  }
+  .btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--text2);
+  }
+  .btn-secondary:hover { background: var(--surface3); color: var(--text); }
+
+  /* Feedback */
+  .feedback {
+    padding: 1rem 1.25rem; border-radius: var(--radius-sm); margin-top: 1.25rem;
+    font-size: 14px; font-weight: 500; display: none; align-items: flex-start; gap: 12px;
+  }
+  .feedback.show { display: flex; }
+  .feedback.correct { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: var(--green2); }
+  .feedback.wrong { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: var(--red2); }
+  .feedback-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .feedback-text .main { font-size: 15px; margin-bottom: 4px; }
+  .feedback-text .steps { font-size: 13px; opacity: 0.85; line-height: 1.7; font-family: var(--mono); }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--surface2); border-radius: 100px; height: 4px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 100px; transition: width 0.4s ease; }
+
+  /* Hint */
+  .hint-area {
+    background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2);
+    border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-top: 1rem;
+    font-size: 13px; color: var(--gold2); display: none; line-height: 1.7;
+  }
+  .hint-area.show { display: block; }
+
+  /* Score popup */
+  .popup-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+    z-index: 100; display: none; align-items: center; justify-content: center;
+  }
+  .popup-overlay.show { display: flex; }
+  .popup {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 24px; padding: 2.5rem; max-width: 420px; width: 90%; text-align: center;
+  }
+  .popup h2 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .popup .score-big { font-family: var(--mono); font-size: 4rem; font-weight: 700; color: var(--accent2); margin: 1rem 0; }
+  .popup p { color: var(--text2); margin-bottom: 1.5rem; font-size: 15px; }
+  .popup-stars { font-size: 2rem; margin-bottom: 0.5rem; }
+
+  /* Theory panel */
+  .theory-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .theory-panel h3 { font-size: 14px; font-weight: 600; color: var(--accent2); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .theory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+  .theory-item { padding: 0.85rem; background: var(--surface2); border-radius: var(--radius-sm); }
+  .theory-item .rule { font-size: 12px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .theory-item .formula { font-family: var(--mono); font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* Nav */
+  .q-nav { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 1.25rem; flex-wrap: wrap; }
+
+  @keyframes pop {
+    0% { transform: scale(0.95); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .q-card.active { animation: pop 0.25s ease; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.35s ease; }
+
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3);
+    padding: 4px 12px; border-radius: 100px; font-size: 12px; color: var(--gold2); font-weight: 600;
+    margin-left: auto;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .q-card { padding: 1.25rem; }
+    .question-display { font-size: 1.2rem; }
+    .mode-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-badge">✦ ICSE Mathematics</div>
+    <h1>Fraction <span>Practice</span></h1>
+    <p>Master fractions step by step — from basic operations to complex BODMAS expressions</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Score</div>
+      <div class="stat-val green" id="score">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Attempted</div>
+      <div class="stat-val accent" id="attempted">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-val gold" id="accuracy">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Streak 🔥</div>
+      <div class="stat-val" id="streak">0</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <!-- Mode selector -->
+  <div class="mode-section">
+    <div class="section-label">Topic</div>
+    <div class="mode-grid">
+      <button class="mode-btn active" data-mode="bodmas" onclick="setMode(this)">
+        <span class="mode-icon">⊕</span>BODMAS / Simplify
+      </button>
+      <button class="mode-btn" data-mode="add_sub" onclick="setMode(this)">
+        <span class="mode-icon">±</span>Add & Subtract
+      </button>
+      <button class="mode-btn" data-mode="mul_div" onclick="setMode(this)">
+        <span class="mode-icon">×</span>Multiply & Divide
+      </button>
+      <button class="mode-btn" data-mode="compare" onclick="setMode(this)">
+        <span class="mode-icon">⚖</span>Compare Fractions
+      </button>
+      <button class="mode-btn" data-mode="mixed" onclick="setMode(this)">
+        <span class="mode-icon">🔀</span>Mixed Numbers
+      </button>
+      <button class="mode-btn" data-mode="word" onclick="setMode(this)">
+        <span class="mode-icon">📝</span>Word Problems
+      </button>
+    </div>
+  </div>
+
+  <!-- Difficulty -->
+  <div class="diff-row">
+    <span style="font-size:12px;color:var(--text3);align-self:center;font-weight:600;text-transform:uppercase;letter-spacing:.08em">Level:</span>
+    <button class="diff-btn easy active" onclick="setDiff(this,'easy')">Easy</button>
+    <button class="diff-btn medium" onclick="setDiff(this,'medium')">Medium</button>
+    <button class="diff-btn hard" onclick="setDiff(this,'hard')">Hard</button>
+  </div>
+
+  <!-- Theory panel -->
+  <div class="theory-panel" id="theory-panel">
+    <h3>Quick Reference — BODMAS</h3>
+    <div class="theory-grid" id="theory-content"></div>
+  </div>
+
+  <!-- Question card -->
+  <div class="q-card active" id="q-card">
+    <div class="q-meta">
+      <span class="q-type-badge" id="q-badge" style="background:rgba(108,99,255,0.15);color:var(--accent2);border:1px solid rgba(108,99,255,0.3)">BODMAS</span>
+      <span class="q-num" id="q-num">Q 1</span>
+    </div>
+
+    <div class="question-display" id="q-display">Loading...</div>
+
+    <div class="answer-section" id="answer-section"></div>
+
+    <div class="hint-area" id="hint-area"></div>
+    <div class="feedback" id="feedback">
+      <div class="feedback-icon" id="fb-icon"></div>
+      <div class="feedback-text">
+        <div class="main" id="fb-main"></div>
+        <div class="steps" id="fb-steps"></div>
+      </div>
+    </div>
+
+    <div class="q-nav">
+      <button class="btn btn-secondary" onclick="showHint()">💡 Hint</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary" id="check-btn" onclick="checkAnswer()">Check ✓</button>
+        <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none">Next →</button>
+        <button class="btn btn-primary" id="submit-btn" onclick="checkAnswer()">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center">
+    <button class="btn btn-secondary" onclick="newSession()" style="font-size:13px">↺ New Session</button>
+    <button class="btn btn-secondary" onclick="showResults()" style="font-size:13px;margin-left:10px">📊 Results</button>
+  </div>
+</div>
+
+<!-- Results popup -->
+<div class="popup-overlay" id="popup">
+  <div class="popup">
+    <div class="popup-stars" id="popup-stars">⭐⭐⭐</div>
+    <h2 id="popup-title">Session Complete!</h2>
+    <div class="score-big" id="popup-score">8/10</div>
+    <p id="popup-msg">Great work! Keep practising to master fractions.</p>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-primary" onclick="newSession()">New Session</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('popup').classList.remove('show')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────
+let currentMode = 'bodmas';
+let currentDiff = 'easy';
+let score = 0, attempted = 0, streak = 0, qNum = 0;
+let currentQ = null;
+let answered = false;
+let hintShown = false;
+
+// ─── GCD / LCM utils ─────────────────────────────────────────
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; }
+function lcm(a, b) { return (a * b) / gcd(a, b); }
+function simplify(n, d) {
+  if (d === 0) return [n, d];
+  const sign = (n < 0) !== (d < 0) ? -1 : 1;
+  n = Math.abs(n); d = Math.abs(d);
+  const g = gcd(n, d);
+  return [sign * (n / g), d / g];
+}
+function fracToStr(n, d) {
+  if (d === 1) return '' + n;
+  return n + '/' + d;
+}
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ─── HTML fraction renderer ───────────────────────────────────
+function frac(n, d, color) {
+  const style = color ? `style="color:${color}"` : '';
+  if (d === 1) return `<span class="frac" ${style}><span>${n}</span></span>`;
+  return `<span class="frac" ${style}><span class="num">${n}</span><span class="den">${d}</span></span>`;
+}
+function mixed(w, n, d) {
+  if (n === 0) return `<span>${w}</span>`;
+  return `<span>${w}</span>${frac(n, d)}`;
+}
+
+// ─── Modes ───────────────────────────────────────────────────
+
+function genBodmas() {
+  // Generate BODMAS expressions with 4-6 fraction terms
+  const d = currentDiff;
+  let maxN = d === 'easy' ? 5 : d === 'medium' ? 8 : 12;
+  let maxD = d === 'easy' ? 6 : d === 'medium' ? 10 : 15;
+
+  const templates = d === 'easy' ? [
+    () => genBodmas4TermEasy(),
+    () => genBodmas4TermEasy(),
+  ] : d === 'medium' ? [
+    () => genBodmas5TermMed(),
+    () => genBodmasBracketMed(),
+  ] : [
+    () => genBodmas6TermHard(),
+    () => genBodmasBracketHard(),
+  ];
+  return pick(templates)();
+}
+
+function genBodmas4TermEasy() {
+  // a/b + c/d × e/f - g/h  (precedence: × first, then +/-)
+  let a=rnd(1,5), b=rnd(2,6), c=rnd(1,5), dd=rnd(2,6), e=rnd(1,5), f=rnd(2,6), g=rnd(1,5), h=rnd(2,6);
+  [a,b]=simplify(a,b); [c,dd]=simplify(c,dd); [e,f]=simplify(e,f); [g,h]=simplify(g,h);
+
+  // answer: a/b + (c/dd)*(e/f) - g/h
+  let [mn,md] = simplify(c*e, dd*f); // mul
+  // a/b + mn/md - g/h
+  const L1d = lcm(b, md);
+  let num1 = a*(L1d/b) + mn*(L1d/md);
+  let [s1n, s1d] = simplify(num1, L1d);
+  const L2d = lcm(s1d, h);
+  let num2 = s1n*(L2d/s1d) - g*(L2d/h);
+  let [an, ad] = simplify(num2, L2d);
+
+  const html = `${frac(a,b)} <span class="op">+</span> ${frac(c,dd)} <span class="op">×</span> ${frac(e,f)} <span class="op">−</span> ${frac(g,h)}`;
+  const steps = `Step 1: Multiply first → ${frac(c,dd)} × ${frac(e,f)} = ${frac(mn,md)}
+Step 2: Now ${frac(a,b)} + ${frac(mn,md)} − ${frac(g,h)}
+Step 3: LCM = ${L2d}  →  Final = ${frac(an,ad)}`;
+  return { html, an, ad, steps, label:'BODMAS', hint:`Solve × before + and −` };
+}
+
+function genBodmas5TermMed() {
+  // (a/b + c/d) × e/f − g/h + i/j
+  let a=rnd(1,7), b=rnd(2,8), c=rnd(1,7), d=rnd(2,8), e=rnd(1,7), f=rnd(2,8), g=rnd(1,7), h=rnd(2,8), ii=rnd(1,6), jj=rnd(2,8);
+  [a,b]=simplify(a,b); [c,d]=simplify(c,d); [e,f]=simplify(e,f); [g,h]=simplify(g,h); [ii,jj]=simplify(ii,jj);
+
+  const Lcd = lcm(b,d);
+  let bracketN = a*(Lcd/b) + c*(Lcd/d);
+  let [bn, bd] = simplify(bracketN, Lcd);
+  let [mn, md] = simplify(bn*e, bd*f);
+  const Lhj = lcm(h, jj);
+  let rest = -g*(Lhj/h) + ii*(Lhj/jj);
+  let [rn, rd] = simplify(rest, Lhj);
+  const Lfinal = lcm(md, rd);
+  let an_ = mn*(Lfinal/md) + rn*(Lfinal/rd);
+  let [an, ad] = simplify(an_, Lfinal);
+
+  const html = `<span class="paren">(</span>${frac(a,b)} <span class="op">+</span> ${frac(c,d)}<span class="paren">)</span> <span class="op">×</span> ${frac(e,f)} <span class="op">−</span> ${frac(g,h)} <span class="op">+</span> ${frac(ii,jj)}`;
+  const steps = `Step 1: Bracket → ${frac(bn,bd)}
+Step 2: × ${frac(e,f)} = ${frac(mn,md)}
+Step 3: − ${frac(g,h)} + ${frac(ii,jj)} = ${frac(rn,rd)}
+Step 4: Total = ${frac(an,ad)}`;
+  return { html, an, ad, steps, label:'BODMAS', hint:`Solve Brackets first, then ×, then + and −` };
+}
+
+function genBodmasBracketMed() {
+  // a/b ÷ (c/d − e/f) + g/h × i/j
+  let a=rnd(1,6), b=rnd(2,8), c=rnd(3,8), d=rnd(2,8), e=rnd(1,4), f=rnd(2,8), g=rnd(1,6), h=rnd(2,8), ii=rnd(1,6), jj=rnd(2,8);
+  [a,b]=simplify(a,b); [c,d]=simplify(c,d); [e,f]=simplify(e,f); [g,h]=simplify(g,h); [ii,jj]=simplify(ii,jj);
+  const Ldf = lcm(d,f);
+  let bracketN = c*(Ldf/d) - e*(Ldf/f);
+  if (bracketN === 0) { e=1; f=rnd(3,8); [e,f]=simplify(e,f); bracketN = c*(Ldf/d)-e*(Ldf/f); if(bracketN===0) bracketN=1; }
+  let [bn,bd] = simplify(bracketN, Ldf);
+  // a/b ÷ bn/bd = a/b × bd/bn
+  let [divN, divD] = simplify(a*bd, b*bn);
+  let [mulN, mulD] = simplify(g*ii, h*jj);
+  const Lf2 = lcm(divD, mulD);
+  let total = divN*(Lf2/divD) + mulN*(Lf2/mulD);
+  let [an, ad] = simplify(total, Lf2);
+
+  const html = `${frac(a,b)} <span class="op">÷</span> <span class="paren">(</span>${frac(c,d)} <span class="op">−</span> ${frac(e,f)}<span class="paren">)</span> <span class="op">+</span> ${frac(g,h)} <span class="op">×</span> ${frac(ii,jj)}`;
+  const steps = `Step 1: Bracket → ${frac(bn,bd)}
+Step 2: ÷ → ${frac(a,b)} × ${frac(bd,bn)} = ${frac(divN,divD)}
+Step 3: × → ${frac(mulN,mulD)}
+Step 4: + → ${frac(an,ad)}`;
+  return { html, an, ad, steps, label:'BODMAS', hint:`B → D → M → A → S` };
+}
+
+function genBodmas6TermHard() {
+  // a/b × (c/d + e/f) ÷ g/h − i/j + k/l
+  let a=rnd(1,8), b=rnd(2,10), c=rnd(2,9), d=rnd(2,10), e=rnd(1,8), f=rnd(2,10);
+  let g=rnd(1,8), h=rnd(2,10), i=rnd(1,8), j=rnd(2,10), k=rnd(1,8), l=rnd(2,10);
+  [a,b]=simplify(a,b); [c,d]=simplify(c,d); [e,f]=simplify(e,f);
+  [g,h]=simplify(g,h); [i,j]=simplify(i,j); [k,l]=simplify(k,l);
+
+  const Ldf=lcm(d,f);
+  let bN=c*(Ldf/d)+e*(Ldf/f);
+  let [bn,bd]=simplify(bN,Ldf);
+  // a/b × bn/bd ÷ g/h = a/b × bn/bd × h/g
+  let [t1n,t1d]=simplify(a*bn*h, b*bd*g);
+  // − i/j + k/l
+  const Ljl=lcm(j,l);
+  let t2=(-i*(Ljl/j))+(k*(Ljl/l));
+  let [t2n,t2d]=simplify(t2,Ljl);
+  const Lfin=lcm(t1d,t2d);
+  let total=t1n*(Lfin/t1d)+t2n*(Lfin/t2d);
+  let [an,ad]=simplify(total,Lfin);
+
+  const html = `${frac(a,b)} <span class="op">×</span> <span class="paren">(</span>${frac(c,d)} <span class="op">+</span> ${frac(e,f)}<span class="paren">)</span> <span class="op">÷</span> ${frac(g,h)} <span class="op">−</span> ${frac(i,j)} <span class="op">+</span> ${frac(k,l)}`;
+  const steps = `Step 1: Bracket: ${frac(bn,bd)}
+Step 2: × then ÷: ${frac(a,b)} × ${frac(bn,bd)} × ${frac(h,g)} = ${frac(t1n,t1d)}
+Step 3: − ${frac(i,j)} + ${frac(k,l)} = ${frac(t2n,t2d)}
+Step 4: Final = ${frac(an,ad)}`;
+  return { html, an, ad, steps, label:'BODMAS', hint:`Remember: × and ÷ have equal priority — solve left to right` };
+}
+
+function genBodmasBracketHard() {
+  // (a/b + c/d) ÷ (e/f − g/h) × i/j + k/l − m/n
+  let a=rnd(2,9), b=rnd(2,10), c=rnd(1,8), d=rnd(2,10), e=rnd(3,10), f=rnd(2,10), g=rnd(1,6), h=rnd(2,10);
+  let i=rnd(1,8), j=rnd(2,10), k=rnd(1,8), l=rnd(2,10), m=rnd(1,8), n=rnd(2,10);
+  [a,b]=simplify(a,b);[c,d]=simplify(c,d);[e,f]=simplify(e,f);[g,h]=simplify(g,h);
+  [i,j]=simplify(i,j);[k,l]=simplify(k,l);[m,n]=simplify(m,n);
+
+  const L1=lcm(b,d); let b1n=a*(L1/b)+c*(L1/d); let [b1N,b1D]=simplify(b1n,L1);
+  const L2=lcm(f,h); let b2n=e*(L2/f)-g*(L2/h); if(b2n===0){g=1;b2n=e*(L2/f)-1;if(b2n===0)b2n=e;} let [b2N,b2D]=simplify(b2n,L2);
+  // B1/B2 × i/j = b1N*b2D*i / (b1D*b2N*j)
+  let [t1n,t1d]=simplify(b1N*b2D*i, b1D*b2N*j);
+  const Lkl_mn=lcm(lcm(l,n), t1d);
+  let total=t1n*(Lkl_mn/t1d)+k*(Lkl_mn/l)-m*(Lkl_mn/n);
+  let [an,ad]=simplify(total,Lkl_mn);
+
+  const html = `<span class="paren">(</span>${frac(a,b)} <span class="op">+</span> ${frac(c,d)}<span class="paren">)</span> <span class="op">÷</span> <span class="paren">(</span>${frac(e,f)} <span class="op">−</span> ${frac(g,h)}<span class="paren">)</span> <span class="op">×</span> ${frac(i,j)} <span class="op">+</span> ${frac(k,l)} <span class="op">−</span> ${frac(m,n)}`;
+  const steps = `Step 1: B1 = ${frac(b1N,b1D)}, B2 = ${frac(b2N,b2D)}
+Step 2: B1÷B2 × ${frac(i,j)} = ${frac(t1n,t1d)}
+Step 3: + ${frac(k,l)} − ${frac(m,n)} → Final = ${frac(an,ad)}`;
+  return { html, an, ad, steps, label:'BODMAS', hint:`Two brackets: simplify each, then divide, then multiply, then add/subtract` };
+}
+
+function genAddSub() {
+  const d = currentDiff;
+  if (d === 'easy') {
+    // 3 terms, same denominator or simple LCM
+    let a=rnd(1,8),b=rnd(2,8),c=rnd(1,8),dd=rnd(2,8),e=rnd(1,8),f=rnd(2,8);
+    [a,b]=simplify(a,b);[c,dd]=simplify(c,dd);[e,f]=simplify(e,f);
+    const L=lcm(lcm(b,dd),f);
+    let total=a*(L/b)+c*(L/dd)-e*(L/f);
+    let [an,ad]=simplify(total,L);
+    const html=`${frac(a,b)} <span class="op">+</span> ${frac(c,dd)} <span class="op">−</span> ${frac(e,f)}`;
+    return {html,an,ad,steps:`LCM of ${b},${dd},${f} = ${L}\nResult = ${frac(an,ad)}`,label:'Add/Sub',hint:`Find LCM of all denominators`};
+  } else if (d === 'medium') {
+    let a=rnd(1,9),b=rnd(2,10),c=rnd(1,9),dd=rnd(2,10),e=rnd(1,9),f=rnd(2,10),g=rnd(1,9),h=rnd(2,10);
+    [a,b]=simplify(a,b);[c,dd]=simplify(c,dd);[e,f]=simplify(e,f);[g,h]=simplify(g,h);
+    const L=lcm(lcm(lcm(b,dd),f),h);
+    let total=a*(L/b)-c*(L/dd)+e*(L/f)+g*(L/h);
+    let [an,ad]=simplify(total,L);
+    const html=`${frac(a,b)} <span class="op">−</span> ${frac(c,dd)} <span class="op">+</span> ${frac(e,f)} <span class="op">+</span> ${frac(g,h)}`;
+    return {html,an,ad,steps:`LCM = ${L}\nResult = ${frac(an,ad)}`,label:'Add/Sub',hint:`LCM of all four denominators`};
+  } else {
+    let nums=[],dens=[],ops=['+','-','+','-','+'];
+    for(let i=0;i<5;i++){let x=rnd(1,12),y=rnd(2,12);[x,y]=simplify(x,y);nums.push(x);dens.push(y);}
+    ops=['+','-','+','-'];
+    let L=dens[0];
+    for(let d of dens)L=lcm(L,d);
+    let total=nums[0]*(L/dens[0]);
+    let html=frac(nums[0],dens[0]);
+    for(let i=0;i<4;i++){
+      const sign=ops[i]==='+' ? 1:-1;
+      total+=sign*nums[i+1]*(L/dens[i+1]);
+      html+=` <span class="op">${ops[i]}</span> ${frac(nums[i+1],dens[i+1])}`;
+    }
+    let [an,ad]=simplify(total,L);
+    return {html,an,ad,steps:`LCM = ${L} → Result = ${frac(an,ad)}`,label:'Add/Sub',hint:`5 terms: find one common LCM`};
+  }
+}
+
+function genMulDiv() {
+  const d=currentDiff;
+  if(d==='easy'){
+    let a=rnd(1,8),b=rnd(2,8),c=rnd(1,8),dd=rnd(2,8),e=rnd(1,8),f=rnd(2,8);
+    [a,b]=simplify(a,b);[c,dd]=simplify(c,dd);[e,f]=simplify(e,f);
+    let [an,ad]=simplify(a*c*e,b*dd*f);
+    const html=`${frac(a,b)} <span class="op">×</span> ${frac(c,dd)} <span class="op">×</span> ${frac(e,f)}`;
+    return {html,an,ad,steps:`Multiply tops: ${a}×${c}×${e}=${a*c*e}\nMultiply bottoms: ${b}×${dd}×${f}=${b*dd*f}\nSimplify → ${frac(an,ad)}`,label:'Mul/Div',hint:`Multiply all numerators, multiply all denominators, then simplify`};
+  } else if(d==='medium'){
+    let a=rnd(1,9),b=rnd(2,9),c=rnd(1,9),dd=rnd(2,9),e=rnd(1,9),f=rnd(2,9),g=rnd(1,9),h=rnd(2,9);
+    [a,b]=simplify(a,b);[c,dd]=simplify(c,dd);[e,f]=simplify(e,f);[g,h]=simplify(g,h);
+    // a/b × c/d ÷ e/f × g/h
+    let [an,ad]=simplify(a*c*f*g, b*dd*e*h);
+    const html=`${frac(a,b)} <span class="op">×</span> ${frac(c,dd)} <span class="op">÷</span> ${frac(e,f)} <span class="op">×</span> ${frac(g,h)}`;
+    return {html,an,ad,steps:`÷ ${frac(e,f)} = × ${frac(f,e)}\nResult = ${frac(an,ad)}`,label:'Mul/Div',hint:`For ÷, flip and multiply`};
+  } else {
+    // (a/b ÷ c/d) × (e/f ÷ g/h) × i/j
+    let a=rnd(1,10),b=rnd(2,10),c=rnd(1,10),dd=rnd(2,10),e=rnd(1,10),f=rnd(2,10),g=rnd(1,10),h=rnd(2,10),i=rnd(1,10),j=rnd(2,10);
+    [a,b]=simplify(a,b);[c,dd]=simplify(c,dd);[e,f]=simplify(e,f);[g,h]=simplify(g,h);[i,j]=simplify(i,j);
+    let [an,ad]=simplify(a*dd*e*h*i, b*c*f*g*j);
+    const html=`<span class="paren">(</span>${frac(a,b)} <span class="op">÷</span> ${frac(c,dd)}<span class="paren">)</span> <span class="op">×</span> <span class="paren">(</span>${frac(e,f)} <span class="op">÷</span> ${frac(g,h)}<span class="paren">)</span> <span class="op">×</span> ${frac(i,j)}`;
+    return {html,an,ad,steps:`B1=${frac(a*dd,b*c)}, B2=${frac(e*h,f*g)}\n× ${frac(i,j)} → ${frac(an,ad)}`,label:'Mul/Div',hint:`Simplify each bracket first`};
+  }
+}
+
+function genCompare() {
+  const d=currentDiff;
+  const pairs=d==='easy'?[[1,3,1,4],[2,5,3,7],[3,8,5,12]]:d==='medium'?[[5,6,7,9],[4,11,3,8],[7,15,9,20]]:[[11,18,13,21],[17,24,19,28],[23,36,29,45]];
+  const [a,b,c,dd]=pick(pairs);
+  const [a2,b2]=simplify(a,b); const [c2,d2]=simplify(c,dd);
+  const isGreater=(a2/b2)>(c2/d2);
+  const isEqual=(a2/b2)===(c2/d2);
+  const ans=isEqual?'=':(isGreater?'>':'<');
+  const html=`Which is greater?<br><br>${frac(a2,b2)} &nbsp; <span id="blank-box" style="display:inline-block;width:40px;height:36px;border:2px dashed var(--accent2);border-radius:8px;vertical-align:middle;line-height:36px;text-align:center;color:var(--text3)">?</span> &nbsp; ${frac(c2,d2)}`;
+  const L=lcm(b2,d2);
+  const steps=`LCM = ${L}\n${a2}/${b2} = ${a2*(L/b2)}/${L}\n${c2}/${d2} = ${c2*(L/d2)}/${L}\nSo ${a2}/${b2} ${ans} ${c2}/${d2}`;
+  return {html,an:ans,ad:null,steps,label:'Compare',hint:`Convert to same denominator`,compareMode:true};
+}
+
+function genMixed() {
+  const d=currentDiff;
+  if(d==='easy'){
+    let w1=rnd(1,4),n1=rnd(1,4),d1=rnd(n1+1,8);
+    let w2=rnd(1,4),n2=rnd(1,4),d2=rnd(n2+1,8);
+    [n1,d1]=simplify(n1,d1);[n2,d2]=simplify(n2,d2);
+    const im1n=w1*d1+n1, im2n=w2*d2+n2;
+    const L=lcm(d1,d2);
+    let total=im1n*(L/d1)+im2n*(L/d2);
+    let [an,ad]=simplify(total,L);
+    let wAns=0;
+    if(ad!==1 && an>=ad){wAns=Math.floor(an/ad);an=an%ad;}
+    const html=`${mixed(w1,n1,d1)} <span class="op">+</span> ${mixed(w2,n2,d2)}`;
+    const dispAns=wAns>0?`${wAns} ${frac(an,ad)}`:frac(an,ad);
+    return {html,an,ad,wAns,steps:`Convert: ${im1n}/${d1} + ${im2n}/${d2}\nLCM=${L} → ${frac(total,L)} = ${dispAns}`,label:'Mixed Nos.',hint:`Convert to improper, find LCM`,mixedMode:true};
+  } else {
+    let w1=rnd(1,5),n1=rnd(1,5),d1=rnd(n1+1,9);
+    let w2=rnd(1,5),n2=rnd(1,5),d2=rnd(n2+1,9);
+    let w3=rnd(1,3),n3=rnd(1,4),d3=rnd(n3+1,9);
+    [n1,d1]=simplify(n1,d1);[n2,d2]=simplify(n2,d2);[n3,d3]=simplify(n3,d3);
+    const im1n=w1*d1+n1,im2n=w2*d2+n2,im3n=w3*d3+n3;
+    const L=lcm(lcm(d1,d2),d3);
+    let total=im1n*(L/d1)+im2n*(L/d2)-im3n*(L/d3);
+    let [an,ad]=simplify(total,L);
+    let wAns=0;
+    if(ad!==1&&an>=ad){wAns=Math.floor(an/ad);an=an%ad;}
+    const html=`${mixed(w1,n1,d1)} <span class="op">+</span> ${mixed(w2,n2,d2)} <span class="op">−</span> ${mixed(w3,n3,d3)}`;
+    const dispAns=wAns>0?`${wAns} ${frac(an,ad)}`:frac(an,ad);
+    return {html,an,ad,wAns,steps:`Improper: ${im1n}/${d1}, ${im2n}/${d2}, ${im3n}/${d3}\nLCM=${L} → ${dispAns}`,label:'Mixed Nos.',hint:`Convert each mixed number to improper fraction first`,mixedMode:true};
+  }
+}
+
+const wordProblems=[
+  {
+    q:`Riya had <frac>3/4</frac> of a pizza. She gave <frac>1/3</frac> to her friend. How much pizza does she have left?`,
+    an:5,ad:12,steps:`3/4 − 1/3 = 9/12 − 4/12 = 5/12`,
+    hint:`Subtract the fraction given away from the total`
+  },
+  {
+    q:`A tank is <frac>2/5</frac> full of water. After adding more water, it becomes <frac>4/5</frac> full. What fraction was added?`,
+    an:2,ad:5,steps:`4/5 − 2/5 = 2/5`,hint:`Subtract the original amount from the final amount`
+  },
+  {
+    q:`Ajay walks <frac>3/8</frac> km to school and <frac>5/12</frac> km to the library. What is the total distance walked?`,
+    an:19,ad:24,steps:`LCM(8,12)=24 → 9/24+10/24=19/24`,hint:`Add both distances`
+  },
+  {
+    q:`A rope of <frac>7/9</frac> m is cut into 3 equal pieces. What is the length of each piece?`,
+    an:7,ad:27,steps:`(7/9) ÷ 3 = 7/9 × 1/3 = 7/27`,hint:`Divide by 3 (multiply by 1/3)`
+  },
+  {
+    q:`In a class, <frac>2/7</frac> of students play cricket and <frac>3/7</frac> play football. What fraction plays either sport?`,
+    an:5,ad:7,steps:`2/7 + 3/7 = 5/7`,hint:`Same denominator — just add numerators`
+  },
+  {
+    q:`A farmer uses <frac>3/5</frac> of his land for wheat and <frac>1/4</frac> for rice. What fraction remains unused?`,
+    an:3,ad:20,steps:`Used = 3/5+1/4 = 12/20+5/20 = 17/20\nUnused = 1−17/20 = 3/20`,hint:`Add both fractions, then subtract from 1`
+  },
+  {
+    q:`Priya read <frac>2/3</frac> of a book on Monday and <frac>1/4</frac> of the book on Tuesday. What fraction is still unread?`,
+    an:1,ad:12,steps:`Read = 2/3+1/4 = 8/12+3/12 = 11/12\nUnread = 1/12`,hint:`Find total read, then subtract from 1`
+  },
+  {
+    q:`A tank fills at <frac>3/8</frac> per hour, but leaks at <frac>1/12</frac> per hour. How much net water fills in 1 hour?`,
+    an:7,ad:24,steps:`3/8 − 1/12 = 9/24 − 2/24 = 7/24`,hint:`Net rate = fill rate − leak rate`
+  },
+{
+q:`A student completed <frac>2/5</frac> of a project on Monday and <frac>1/4</frac> on Tuesday. What fraction of the project is completed?`,
+an:13, ad:20,
+steps:`2/5 + 1/4 = 8/20 + 5/20 = 13/20`,
+hint:`Add the completed fractions`
+},
+{
+q:`A bottle contains <frac>7/8</frac> litre of juice. If <frac>1/3</frac> litre is consumed, how much remains?`,
+an:13, ad:24,
+steps:`7/8 - 1/3 = 21/24 - 8/24 = 13/24`,
+hint:`Subtract consumed juice`
+},
+{
+q:`A cyclist travelled <frac>5/6</frac> km in the morning and <frac>3/4</frac> km in the evening. What distance did he travel altogether?`,
+an:19, ad:12,
+steps:`5/6 + 3/4 = 10/12 + 9/12 = 19/12`,
+hint:`Add the distances`
+},
+{
+q:`A farmer harvested <frac>2/3</frac> of a field on the first day and <frac>1/6</frac> on the second day. What fraction remains?`,
+an:1, ad:6,
+steps:`2/3 + 1/6 = 5/6, Remaining = 1/6`,
+hint:`Find harvested first`
+},
+{
+q:`Rahul spent <frac>1/4</frac> of his money on books and <frac>2/5</frac> on clothes. What fraction remains?`,
+an:7, ad:20,
+steps:`1 - (1/4 + 2/5) = 1 - 13/20 = 7/20`,
+hint:`Subtract expenses from 1`
+},
+{
+q:`A baker used <frac>3/8</frac> kg flour for bread and <frac>1/4</frac> kg for cake. How much flour was used?`,
+an:5, ad:8,
+steps:`3/8 + 1/4 = 3/8 + 2/8 = 5/8`,
+hint:`Add flour used`
+},
+{
+q:`A rope of <frac>5/6</frac> m is divided equally into 5 parts. Length of each part?`,
+an:1, ad:6,
+steps:`5/6 ÷ 5 = 5/6 × 1/5 = 1/6`,
+hint:`Divide by 5`
+},
+{
+q:`A class finished <frac>4/9</frac> of a syllabus in one month and <frac>2/9</frac> the next month. What fraction remains?`,
+an:1, ad:3,
+steps:`4/9+2/9=6/9=2/3, Remaining=1/3`,
+hint:`Subtract completed from whole`
+},
+{
+q:`A gardener watered <frac>5/8</frac> of the plants in the morning. What fraction was watered later?`,
+an:3, ad:8,
+steps:`1 - 5/8 = 3/8`,
+hint:`Subtract from whole`
+},
+{
+q:`A train covered <frac>7/12</frac> of its journey before lunch and <frac>1/3</frac> after lunch. What fraction of the journey is completed?`,
+an:11, ad:12,
+steps:`7/12 + 1/3 = 11/12`,
+hint:`Convert to common denominator`
+},
+{
+q:`A tank is <frac>3/5</frac> full. Another <frac>1/5</frac> is filled. How much is full now?`,
+an:4, ad:5,
+steps:`3/5 + 1/5 = 4/5`,
+hint:`Add fractions`
+},
+{
+q:`A packet contains <frac>3/5</frac> kg rice. Shared equally among 3 people. How much does each get?`,
+an:1, ad:5,
+steps:`3/5 ÷ 3 = 1/5`,
+hint:`Divide by 3`
+},
+{
+q:`A painter completed <frac>5/12</frac> of a wall on day one and <frac>1/4</frac> on day two. What fraction remains?`,
+an:1, ad:3,
+steps:`5/12 + 1/4 = 8/12 = 2/3, Remaining = 1/3`,
+hint:`Find total painted`
+},
+{
+q:`A shop sold <frac>7/15</frac> of its stock in week one and <frac>2/15</frac> in week two. What fraction remains?`,
+an:2, ad:5,
+steps:`7/15+2/15=9/15=3/5, Remaining=2/5`,
+hint:`Subtract from whole`
+},
+{
+q:`A boy drank <frac>2/9</frac> of a milk bottle in the morning and <frac>4/9</frac> in the evening. What fraction is left?`,
+an:1, ad:3,
+steps:`2/9+4/9=6/9=2/3, Remaining=1/3`,
+hint:`Find total consumed`
+},
+{
+q:`Sara read <frac>1/3</frac> of a book on Saturday and <frac>1/6</frac> on Sunday. What fraction remains unread?`,
+an:1, ad:2
+},
+{
+q:`A tank leaks <frac>1/8</frac> of its water daily. What fraction remains after one day?`,
+an:7, ad:8
+},
+{
+q:`A road project completed <frac>5/12</frac> work in phase 1 and <frac>1/3</frac> in phase 2. What fraction remains?`,
+an:1, ad:4
+},
+{
+q:`A child ate <frac>3/10</frac> of a cake and his sister ate <frac>2/10</frac>. What fraction remains?`,
+an:1, ad:2
+},
+{
+q:`A runner completed <frac>7/20</frac> of a race in the morning and <frac>1/4</frac> later. What fraction is completed?`,
+an:3, ad:5
+},
+{
+q:`A water bottle contains <frac>4/5</frac> litre. If <frac>2/15</frac> litre is used, how much remains?`,
+an:2, ad:3
+},
+{
+q:`A worker finished <frac>3/7</frac> of a task on Monday and <frac>2/7</frac> on Tuesday. What fraction remains?`,
+an:2, ad:7
+},
+{
+q:`A student scored <frac>3/4</frac> in Maths and <frac>5/6</frac> in Science. What is the sum?`,
+an:19, ad:12
+},
+{
+q:`A ribbon of <frac>9/10</frac> m is cut into pieces of <frac>3/20</frac> m. How many pieces are obtained?`,
+an:6, ad:1
+},
+{
+q:`A baker used <frac>2/3</frac> kg flour and later another <frac>1/9</frac> kg. How much flour used?`,
+an:7, ad:9
+},
+{
+q:`A library purchased <frac>2/7</frac> books in January and <frac>3/7</frac> in February. Fraction purchased?`,
+an:5, ad:7
+},
+{
+q:`A rope of <frac>7/9</frac> m is divided into 7 equal parts. Length of each?`,
+an:1, ad:9
+},
+{
+q:`A farmer used <frac>4/11</frac> land for rice and <frac>3/11</frac> for wheat. What remains?`,
+an:4, ad:11
+},
+{
+q:`A class completed <frac>5/8</frac> project work. What fraction remains?`,
+an:3, ad:8
+},
+{
+q:`A tank filled <frac>2/7</frac> on Monday and <frac>3/7</frac> on Tuesday. Fraction filled?`,
+an:5, ad:7
+}
+];
+
+function genWord(){
+  const d=currentDiff;
+  const w=pick(wordProblems);
+  // Render <frac> tags
+  const html=w.q.replace(/<frac>(\d+)\/(\d+)<\/frac>/g,(_,n,d)=>frac(parseInt(n),parseInt(d)));
+  return {html,an:w.an,ad:w.ad,steps:w.steps,label:'Word Problem',hint:w.hint};
+}
+
+// ─── Theory panels ────────────────────────────────────────────
+const theories={
+  bodmas:{title:'Quick Reference — BODMAS',items:[
+    {rule:'Order',formula:'B → O → D → M → A → S\nBrackets, Orders, ÷, ×, +, −'},
+    {rule:'÷ and × priority',formula:'Equal priority\nSolve left → right'},
+    {rule:'+ and − priority',formula:'Equal priority\nSolve left → right'},
+    {rule:'Tip',formula:'Brackets always first,\neven nested ones'},
+  ]},
+  add_sub:{title:'Quick Reference — Add & Subtract',items:[
+    {rule:'Same denominator',formula:'a/b + c/b = (a+c)/b'},
+    {rule:'Different denom.',formula:'Find LCM of denominators\nConvert, then add/sub'},
+    {rule:'LCM trick',formula:'LCM(a,b) = ab ÷ HCF(a,b)'},
+    {rule:'Result',formula:'Always simplify the final\nfraction using HCF'},
+  ]},
+  mul_div:{title:'Quick Reference — Multiply & Divide',items:[
+    {rule:'Multiply',formula:'a/b × c/d = ac/bd'},
+    {rule:'Divide',formula:'a/b ÷ c/d = a/b × d/c\n(flip the second)'},
+    {rule:'Cancellation',formula:'Cancel common factors\nbefore multiplying'},
+    {rule:'Cross-cancel',formula:'Can cancel across\nnumerator & denominator'},
+  ]},
+  compare:{title:'Quick Reference — Comparing',items:[
+    {rule:'Method 1',formula:'Convert to same denom.\nusing LCM, then compare'},
+    {rule:'Method 2',formula:'Cross-multiply:\na/b vs c/d → ad vs bc'},
+    {rule:'Quick check',formula:'Convert to decimals\nfor fast comparison'},
+  ]},
+  mixed:{title:'Quick Reference — Mixed Numbers',items:[
+    {rule:'To improper',formula:'w n/d = (w×d + n)/d'},
+    {rule:'To mixed',formula:'Divide: quotient = whole\nremainder = numerator'},
+    {rule:'Add mixed',formula:'Convert both to improper\nthen add, then convert back'},
+  ]},
+  word:{title:'Word Problem Strategy',items:[
+    {rule:'Step 1',formula:'Identify what operation\nis needed'},
+    {rule:'Step 2',formula:'Write the fractions\nfrom the problem'},
+    {rule:'Step 3',formula:'Solve using correct\nfraction operation'},
+    {rule:'Step 4',formula:'Check: does the answer\nmake sense?'},
+  ]}
+};
+
+function updateTheory(){
+  const t=theories[currentMode]||theories.bodmas;
+  document.querySelector('#theory-panel h3').textContent=t.title;
+  document.getElementById('theory-content').innerHTML=
+    t.items.map(i=>`<div class="theory-item"><div class="rule">${i.rule}</div><div class="formula">${i.formula}</div></div>`).join('');
+}
+
+// ─── Question generation ──────────────────────────────────────
+function generateQuestion(){
+  switch(currentMode){
+    case 'bodmas': return genBodmas();
+    case 'add_sub': return genAddSub();
+    case 'mul_div': return genMulDiv();
+    case 'compare': return genCompare();
+    case 'mixed': return genMixed();
+    case 'word': return genWord();
+    default: return genBodmas();
+  }
+}
+
+// ─── Answer input rendering ───────────────────────────────────
+function renderAnswerInput(q){
+  const sec=document.getElementById('answer-section');
+  if(q.compareMode){
+    sec.innerHTML=`<div style="margin-top:0.5rem"><div class="ans-label">Enter the symbol: &gt;, &lt;, or =</div>
+    <div class="ans-fields" style="margin-top:8px">
+      <input type="text" id="ans-sym" maxlength="1" placeholder="?" style="width:60px;font-size:1.5rem">
+    </div></div>`;
+  } else if(q.mixedMode){
+    sec.innerHTML=`<div style="margin-top:0.5rem"><div class="ans-label">Enter your answer as a mixed number (or just fraction if whole = 0)</div>
+    <div class="ans-fields" style="margin-top:8px;gap:12px">
+      <div class="frac-input"><input type="number" id="ans-whole" placeholder="0" style="width:70px" title="Whole part"><div class="ans-label" style="font-size:10px">whole</div></div>
+      <div class="frac-input">
+        <input type="number" id="ans-num" placeholder="num">
+        <div class="frac-divider"></div>
+        <input type="number" id="ans-den" placeholder="den">
+      </div>
+    </div></div>`;
+  } else {
+    sec.innerHTML=`<div style="margin-top:0.5rem"><div class="ans-label">Enter your answer as a simplified fraction (or whole number)</div>
+    <div class="ans-fields" style="margin-top:8px">
+      <div class="frac-input">
+        <input type="number" id="ans-num" placeholder="num">
+        <div class="frac-divider"></div>
+        <input type="number" id="ans-den" placeholder="den" value="1">
+      </div>
+    </div></div>`;
+  }
+}
+
+// ─── Check answer ─────────────────────────────────────────────
+function checkAnswer(){
+  if(answered) return;
+  const q=currentQ;
+  const fb=document.getElementById('feedback');
+  fb.className='feedback';
+
+  let correct=false;
+  let userAnsStr='';
+
+  if(q.compareMode){
+    const sym=(document.getElementById('ans-sym')?.value||'').trim();
+    correct=sym===q.an;
+    userAnsStr=sym||'(blank)';
+    document.getElementById('blank-box').textContent=sym||'?';
+    document.getElementById('blank-box').style.color=correct?'var(--green2)':'var(--red2)';
+    document.getElementById('blank-box').style.borderColor=correct?'var(--green)':'var(--red)';
+  } else if(q.mixedMode){
+    const whole=parseInt(document.getElementById('ans-whole')?.value)||0;
+    const num=parseInt(document.getElementById('ans-num')?.value)||0;
+    const den=parseInt(document.getElementById('ans-den')?.value)||1;
+    const userTotal=whole*den+num;
+    const [sn,sd]=simplify(userTotal,den);
+    const [en,ed]=simplify(q.wAns*(q.ad||1)+(q.an||0), q.ad||1);
+    correct=(sn===en&&sd===ed);
+    userAnsStr=whole>0?`${whole} ${num}/${den}`:`${num}/${den}`;
+    colorInputs(correct);
+  } else {
+    const num=parseInt(document.getElementById('ans-num')?.value);
+    const den=parseInt(document.getElementById('ans-den')?.value)||1;
+    if(isNaN(num)){showError('Please enter a number');return;}
+    const [sn,sd]=simplify(num,den);
+    const [en,ed]=simplify(q.an,q.ad||1);
+    correct=(sn===en&&sd===ed);
+    userAnsStr=den===1?`${num}`:`${num}/${den}`;
+    colorInputs(correct);
+  }
+
+  answered=true;
+  attempted++;
+
+  const ansDisplay=q.compareMode?q.an:(q.mixedMode&&q.wAns>0?`${q.wAns} ${q.an}/${q.ad}`:frac(q.an,q.ad||1));
+
+  if(correct){
+    score++;
+    streak++;
+    fb.className='feedback show correct';
+    document.getElementById('fb-icon').textContent='✓';
+    document.getElementById('fb-main').textContent='Correct! Well done.';
+    document.getElementById('fb-steps').innerHTML=q.steps.replace(/\n/g,'<br>');
+  } else {
+    streak=0;
+    fb.className='feedback show wrong';
+    document.getElementById('fb-icon').textContent='✗';
+    document.getElementById('fb-main').innerHTML=`Not quite. You entered <b>${userAnsStr}</b>, the answer is <b>${ansDisplay}</b>`;
+    document.getElementById('fb-steps').innerHTML='<b>Solution:</b><br>'+q.steps.replace(/\n/g,'<br>');
+    const card=document.getElementById('q-card');
+    card.classList.add('shake');
+    setTimeout(()=>card.classList.remove('shake'),400);
+  }
+
+  updateStats();
+  document.getElementById('submit-btn').style.display='none';
+  document.getElementById('check-btn').style.display='none';
+  document.getElementById('next-btn').style.display='';
+}
+
+function colorInputs(correct){
+  const cls=correct?'correct':'wrong';
+  ['ans-num','ans-den','ans-whole','ans-sym'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.className=cls;
+  });
+}
+
+function showError(msg){
+  const fb=document.getElementById('feedback');
+  fb.className='feedback show wrong';
+  document.getElementById('fb-icon').textContent='!';
+  document.getElementById('fb-main').textContent=msg;
+  document.getElementById('fb-steps').textContent='';
+}
+
+// ─── Navigation ───────────────────────────────────────────────
+function nextQuestion(){
+  qNum++;
+  answered=false;
+  hintShown=false;
+  document.getElementById('hint-area').className='hint-area';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('submit-btn').style.display='';
+  document.getElementById('check-btn').style.display='';
+
+  const q=generateQuestion();
+  currentQ=q;
+  document.getElementById('q-display').innerHTML=q.html;
+  document.getElementById('q-num').textContent=`Q ${qNum}`;
+  const badge=document.getElementById('q-badge');
+  badge.textContent=q.label;
+  const colors={bodmas:'var(--accent2)','Add/Sub':'var(--green2)','Mul/Div':'var(--gold2)','Compare':'#f472b6','Mixed Nos.':'var(--red2)','Word Problem':'#67e8f9'};
+  const bgColors={bodmas:'rgba(108,99,255,0.15)','Add/Sub':'rgba(16,185,129,0.12)','Mul/Div':'rgba(245,158,11,0.12)','Compare':'rgba(244,114,182,0.12)','Mixed Nos.':'rgba(239,68,68,0.1)','Word Problem':'rgba(103,232,249,0.1)'};
+  badge.style.color=colors[q.label]||'var(--text2)';
+  badge.style.background=bgColors[q.label]||'var(--surface2)';
+  badge.style.border=`1px solid ${colors[q.label]||'var(--border)'}`;
+  renderAnswerInput(q);
+  const card=document.getElementById('q-card');
+  card.classList.remove('active');
+  void card.offsetWidth;
+  card.classList.add('active');
+
+  if(qNum<=10) document.getElementById('progress-fill').style.width=(qNum*10)+'%';
+  if(qNum>10&&attempted%10===0) showResults();
+}
+
+function showHint(){
+  const ha=document.getElementById('hint-area');
+  if(!hintShown){
+    ha.textContent='💡 ' + (currentQ?.hint||'Think about the operation order.');
+    ha.className='hint-area show';
+    hintShown=true;
+  } else {
+    ha.className='hint-area';
+    hintShown=false;
+  }
+}
+
+function updateStats(){
+  document.getElementById('score').textContent=score;
+  document.getElementById('attempted').textContent=attempted;
+  document.getElementById('accuracy').textContent=attempted>0?Math.round(score/attempted*100)+'%':'—';
+  document.getElementById('streak').textContent=streak;
+}
+
+function newSession(){
+  score=0;attempted=0;streak=0;qNum=0;
+  updateStats();
+  document.getElementById('popup').classList.remove('show');
+  document.getElementById('progress-fill').style.width='0%';
+  nextQuestion();
+}
+
+function showResults(){
+  const pct=attempted>0?Math.round(score/attempted*100):0;
+  document.getElementById('popup-score').textContent=score+'/'+attempted;
+  document.getElementById('popup-stars').textContent=pct>=90?'⭐⭐⭐':pct>=70?'⭐⭐':pct>=50?'⭐':'📖';
+  document.getElementById('popup-title').textContent=pct>=90?'Outstanding!':pct>=70?'Great Work!':pct>=50?'Good Effort!':'Keep Practising!';
+  document.getElementById('popup-msg').textContent=pct>=90?'Excellent mastery of fractions! You\'re ready for the exam.':pct>=70?'Solid understanding. Review any missed questions.':pct>=50?'You\'re getting there. Focus on the tricky parts.':'Keep practising — every attempt improves your skills.';
+  document.getElementById('popup').classList.add('show');
+}
+
+function setMode(btn){
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMode=btn.dataset.mode;
+  updateTheory();
+  nextQuestion();
+}
+
+function setDiff(btn,diff){
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentDiff=diff;
+  nextQuestion();
+}
+
+// Enter key support
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    if(!answered)checkAnswer();
+    else {const nb=document.getElementById('next-btn');if(nb.style.display!=='none')nextQuestion();}
+  }
+});
+
+// ─── Init ─────────────────────────────────────────────────────
+updateTheory();
+nextQuestion();
+</script>
+</body>
+</html>
