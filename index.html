@@ -949,7 +949,7 @@ function renderAnswerInput(q){
       <div class="frac-input">
         <input type="number" id="ans-num" placeholder="num">
         <div class="frac-divider"></div>
-        <input type="number" id="ans-den" placeholder="den" value="1">
+        <input type="number" id="ans-den" placeholder="den">
       </div>
     </div></div>`;
   }
@@ -975,7 +975,12 @@ function checkAnswer(){
   } else if(q.mixedMode){
     const whole=parseInt(document.getElementById('ans-whole')?.value)||0;
     const num=parseInt(document.getElementById('ans-num')?.value)||0;
-    const den=parseInt(document.getElementById('ans-den')?.value)||1;
+    const denValue = document.getElementById('ans-den')?.value.trim();
+    if(denValue === ''){
+      showError('Please enter a denominator');
+      return;
+    }
+    const den=parseInt(denValue);
     const userTotal=whole*den+num;
     const [sn,sd]=simplify(userTotal,den);
     const [en,ed]=simplify(q.wAns*(q.ad||1)+(q.an||0), q.ad||1);
@@ -984,7 +989,12 @@ function checkAnswer(){
     colorInputs(correct);
   } else {
     const num=parseInt(document.getElementById('ans-num')?.value);
-    const den=parseInt(document.getElementById('ans-den')?.value)||1;
+    const denValue = document.getElementById('ans-den')?.value.trim();
+    if(denValue === ''){
+      showError('Please enter a denominator');
+      return;
+    }
+    const den=parseInt(denValue);
     if(isNaN(num)){showError('Please enter a number');return;}
     const [sn,sd]=simplify(num,den);
     const [en,ed]=simplify(q.an,q.ad||1);
